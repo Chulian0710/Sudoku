@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sudoku</title>
 <meta name="theme-color" content="#1d43d1">
+<script>
+/* Darstellung (Automatisch / Hell / Dunkel) vor dem ersten Zeichnen setzen, damit nichts aufflackert */
+(function () {
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  window.applyTheme = function (t) {
+    const root = document.documentElement;
+    if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+    const isDark = t === 'dark' || (t !== 'light' && dark.matches);
+    document.querySelector('meta[name=theme-color]').setAttribute('content', isDark ? '#16224f' : '#1d43d1');
+  };
+  let t = 'auto';
+  try { const s = JSON.parse(localStorage.getItem('sudoku-save-v1')); if (s && (s.theme === 'light' || s.theme === 'dark')) t = s.theme; } catch (e) { }
+  window.curTheme = t; applyTheme(t);
+  dark.addEventListener('change', () => applyTheme(window.curTheme));
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -38,7 +54,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-appl
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.band{background:var(--band);color:var(--bandink)}
+.band{position:sticky;top:0;z-index:10;background:var(--band);color:var(--bandink)}
 .band .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px 12px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:600 22px/1 Outfit,sans-serif;letter-spacing:.2px}
 .brand svg{width:26px;height:26px}
@@ -165,6 +181,9 @@ tfoot td{font-weight:700;border-bottom:0}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
 .sw[aria-checked=true]{background:var(--blue)}.sw[aria-checked=true]::after{transform:translateX(20px)}
 .sw:disabled{opacity:.4}
+.seg{flex:none!important;display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--soft)}
+.seg button{min-height:38px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--sub)}
+.seg button[aria-checked=true]{background:var(--blue);color:var(--onblue)}
 .note{font-size:14px;color:var(--sub);margin:14px 0 0}
 .win{text-align:center;padding:6px 0 2px}
 .win .ck{width:64px;height:64px;border-radius:50%;background:var(--blue);color:var(--onblue);display:grid;place-items:center;margin:4px auto 10px}
@@ -671,10 +690,13 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 if (PWA && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 
 /* ---------- Speicher ---------- */
-function blank() { return { v: 1, settings: { ...DEF }, setAt: 0, done: {}, games: {}, cur: null, curAt: 0 }; }
+const THEMES = ['auto', 'light', 'dark'];
+function setTheme(t) { S.theme = t; window.curTheme = t; applyTheme(t); }
+function blank() { return { v: 1, settings: { ...DEF }, theme: 'auto', setAt: 0, done: {}, games: {}, cur: null, curAt: 0 }; }
 function sanitize(s) {
   const b = blank(); if (!s || typeof s !== 'object') return b;
   if (s.settings && typeof s.settings === 'object') for (const k in DEF) if (typeof s.settings[k] === 'boolean') b.settings[k] = s.settings[k];
+  if (THEMES.includes(s.theme)) b.theme = s.theme;
   b.setAt = +s.setAt || 0;
   for (const [lv] of LV) {
     const m = s.done && s.done[lv]; b.done[lv] = {};
@@ -691,7 +713,7 @@ function sanitize(s) {
 }
 function merge(a, b) {
   const m = blank(), st = a.setAt >= b.setAt ? a : b;
-  m.settings = { ...st.settings }; m.setAt = st.setAt;
+  m.settings = { ...st.settings }; m.theme = st.theme; m.setAt = st.setAt;
   for (const [lv] of LV) for (const src of [a, b]) for (const k in src.done[lv] || {}) {
     const r = src.done[lv][k], c = m.done[lv][k];
     m.done[lv][k] = c ? [Math.min(c[0], r[0]), c[1] | r[1], Math.max(c[2], r[2])] : r.slice();
@@ -738,7 +760,7 @@ async function pull() {
 }
 function adopt(remote) {
   if (G && !G.won) storeGame(false);
-  S = merge(S, remote); saveLocal();
+  S = merge(S, remote); saveLocal(); setTheme(S.theme);
   if (!P) return;
   const sg = G && S.games[G.key];
   const [cl, cn] = (S.cur || '').split('-');
@@ -1026,6 +1048,7 @@ function drawSheet() {
   } else if (sheet === 'settings') {
     const row = (k, t, s, dis) => `<div class="set"><div><b id="l-${k}">${t}</b><span>${s}</span></div><button class="sw" role="switch" aria-labelledby="l-${k}" aria-checked="${st[k]}" data-set="${k}"${dis ? ' disabled' : ''}></button></div>`;
     h = head('Einstellungen') +
+      `<div class="set"><div><b id="l-theme">Darstellung</b></div><div class="seg" role="radiogroup" aria-labelledby="l-theme">${[['auto', 'Auto'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, t]) => `<button role="radio" aria-checked="${S.theme === k}" data-theme="${k}">${t}</button>`).join('')}</div></div>` +
       row('check', 'Fehler sofort anzeigen', 'Falsche Zahlen werden rot markiert und gezählt.') +
       row('limit', 'Fehlerlimit', 'Nach 3 Fehlern ist das Spiel vorbei – weiterspielen geht trotzdem.', !st.check) +
       row('same', 'Gleiche Zahlen hervorheben', 'Auch in den Notizen.') +
@@ -1057,6 +1080,7 @@ $('sheet').addEventListener('click', e => {
   if (d.lv) { pickLv = d.lv; pickPage = Math.floor((nextUnsolved(pickLv) - 1) / 100); return drawSheet(); }
   if (d.pg) { pickPage = +d.pg; return drawSheet(); }
   if (d.go) { const n = +d.go; sheet = null; $('ov').classList.remove('open'); return openGame(pickLv, n); }
+  if (d.theme) { setTheme(d.theme); S.setAt = Date.now(); persist(true); return drawSheet(); }
   if (d.set) { S.settings[d.set] = !S.settings[d.set]; S.setAt = Date.now(); persist(true); for (const c of cells) c._k = null; drawSheet(); return render(); }
   const a = d.a;
   if (a === 'close') return closeSheet();
