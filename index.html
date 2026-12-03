@@ -200,6 +200,11 @@ tfoot td{font-weight:700;border-bottom:0}
 <style>
 /* iPhone-Notch / Home-Leiste: muss NACH dem Haupt-CSS stehen, sonst wird es überschrieben */
 body{overscroll-behavior-y:none}
+/* Seite selbst scrollt nicht (sonst legt iOS 26 seinen Unschärfe-Rand über die Kopfleiste); nur der Inhalt darunter scrollt */
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+.band{position:relative;flex:none}
+.app{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;align-content:start}
 .band .in{padding-top:max(6px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
 .app{padding-bottom:max(24px,env(safe-area-inset-bottom))}
 .play{width:min(100%,560px,calc(100svh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
