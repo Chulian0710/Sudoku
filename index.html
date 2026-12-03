@@ -28,14 +28,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>
-body{overscroll-behavior-y:none}
-.band .in{padding-top:max(6px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
-.app{padding-bottom:max(24px,env(safe-area-inset-bottom))}
-.play{width:min(100%,560px,calc(100svh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
-.sheet{padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px))}
-@media (min-width:860px){.play{width:min(100%,calc(100svh - 150px))}}
-</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -204,6 +196,15 @@ tfoot td{font-weight:700;border-bottom:0}
 @keyframes wave{40%{background:var(--sel);transform:scale(.9)}}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.cell[data-fx]{animation:none}.cell,.sw,.sw::after,.toast{transition:none}}
+</style>
+<style>
+/* iPhone-Notch / Home-Leiste: muss NACH dem Haupt-CSS stehen, sonst wird es überschrieben */
+body{overscroll-behavior-y:none}
+.band .in{padding-top:max(6px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.app{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.play{width:min(100%,560px,calc(100svh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+.sheet{padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px))}
+@media (min-width:860px){.play{width:min(100%,calc(100svh - 150px))}}
 </style>
 </head>
 <body>
