@@ -1,5 +1,5 @@
 /* Offline-Cache für die Sudoku-App. Bei Änderungen an den Dateien VERSION erhöhen. */
-const VERSION = 'sudoku-v9', FONTS = 'sudoku-fonts';
+const VERSION = 'sudoku-v10', FONTS = 'sudoku-fonts';
 const CORE = ['./', './index.html', './puzzles.json', './manifest.webmanifest', './icon-cherry-192.png', './icon-cherry-512.png', './apple-touch-icon-cherry.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
