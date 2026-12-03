@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sudoku</title>
-<meta name="theme-color" content="#1d43d1">
+<meta name="theme-color" content="#a6865a">
 <script>
 /* Darstellung (Automatisch / Hell / Dunkel) vor dem ersten Zeichnen setzen, damit nichts aufflackert */
 (function () {
@@ -13,7 +13,7 @@
     const root = document.documentElement;
     if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
     const isDark = t === 'dark' || (t !== 'light' && dark.matches);
-    document.querySelector('meta[name=theme-color]').setAttribute('content', isDark ? '#16224f' : '#1d43d1');
+    document.querySelector('meta[name=theme-color]').setAttribute('content', isDark ? '#3b3223' : '#a6865a');
   };
   let t = 'auto';
   try { const s = JSON.parse(localStorage.getItem('sudoku-save-v1')); if (s && (s.theme === 'light' || s.theme === 'dark')) t = s.theme; } catch (e) { }
@@ -35,11 +35,11 @@
 /* VOICE: ruhig und konzentriert – ein gutes Rätselheft, kein Spielautomat.
    IDEA: die gedruckte Rätselseite: Vorgaben in Druckerschwarz, eigene Zahlen in blauer Tinte, Notizen in Bleistift, Tipps mit Textmarker.
    PICTURE: das Spielfeld selbst, groß und ganz oben; nichts daneben auf dem Handy.
-   COLOUR+TYPE: Papierweiß, Tintenblau als Band und Eingabefarbe, Textmarker-Gelb nur für Tipps, Signalrot nur für Fehler; Outfit für Ziffern, Figtree für Text.
+   COLOUR+TYPE: warmes Papier, Sand als Band, Tintenblau als Eingabefarbe, Textmarker-Gelb nur für Tipps, Signalrot nur für Fehler; Outfit für Ziffern, Figtree für Text.
    LAYOUT: Band → Statuszeile → Brett → Werkzeuge → Ziffern; ab 860px Brett links, Steuerung rechts. */
-:root{color-scheme:light;--bg:#fff;--ink:#131722;--sub:#5b6476;--line:#c5cbd8;--thick:#131722;--blue:#1d43d1;--uink:#1d43d1;--onblue:#fff;--band:#1d43d1;--bandink:#fff;--peer:#ecf1fe;--same:#c9d7fc;--sel:#a7bdfa;--err:#cf2237;--errbg:#ffe3e7;--mark:#ffe97f;--markarea:#fff7cc;--markline:#d8a800;--soft:#f1f3f8;--card:#fff;--scrim:rgba(8,12,28,.45)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c0f16;--ink:#eceff6;--sub:#9aa3b5;--line:#2a3142;--thick:#a9b2c6;--blue:#86a2ff;--uink:#93acff;--onblue:#0c0f16;--band:#16224f;--bandink:#eef2ff;--peer:#141b2e;--same:#22315f;--sel:#2e4596;--err:#ff6878;--errbg:#3c1620;--mark:#5a4b10;--markarea:#2c2712;--markline:#e0bb2c;--soft:#171c28;--card:#121722;--scrim:rgba(0,0,0,.6)}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0c0f16;--ink:#eceff6;--sub:#9aa3b5;--line:#2a3142;--thick:#a9b2c6;--blue:#86a2ff;--uink:#93acff;--onblue:#0c0f16;--band:#16224f;--bandink:#eef2ff;--peer:#141b2e;--same:#22315f;--sel:#2e4596;--err:#ff6878;--errbg:#3c1620;--mark:#5a4b10;--markarea:#2c2712;--markline:#e0bb2c;--soft:#171c28;--card:#121722;--scrim:rgba(0,0,0,.6)}
+:root{color-scheme:light;--bg:#fbf8f1;--ink:#131722;--sub:#5b6476;--line:#d3cab9;--thick:#131722;--blue:#1d43d1;--uink:#1d43d1;--onblue:#fff;--band:#a6865a;--bandink:#fff;--peer:#ecf1fe;--same:#c9d7fc;--sel:#a7bdfa;--err:#cf2237;--errbg:#ffe3e7;--mark:#ffe97f;--markarea:#fff7cc;--markline:#d8a800;--soft:#f2ece0;--card:#fffdf8;--scrim:rgba(8,12,28,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#100f0c;--ink:#efece4;--sub:#a59e8f;--line:#332e25;--thick:#b8ae9b;--blue:#86a2ff;--uink:#93acff;--onblue:#0c0f16;--band:#3b3223;--bandink:#f3ead8;--peer:#141b2e;--same:#22315f;--sel:#2e4596;--err:#ff6878;--errbg:#3c1620;--mark:#5a4b10;--markarea:#2c2712;--markline:#e0bb2c;--soft:#1d1a14;--card:#17150f;--scrim:rgba(0,0,0,.6)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#100f0c;--ink:#efece4;--sub:#a59e8f;--line:#332e25;--thick:#b8ae9b;--blue:#86a2ff;--uink:#93acff;--onblue:#0c0f16;--band:#3b3223;--bandink:#f3ead8;--peer:#141b2e;--same:#22315f;--sel:#2e4596;--err:#ff6878;--errbg:#3c1620;--mark:#5a4b10;--markarea:#2c2712;--markline:#e0bb2c;--soft:#1d1a14;--card:#17150f;--scrim:rgba(0,0,0,.6)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
