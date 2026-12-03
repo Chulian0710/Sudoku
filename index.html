@@ -210,6 +210,12 @@ body{display:flex;flex-direction:column}
 .play{width:min(100%,560px,calc(100svh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
 .sheet{padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px))}
 @media (min-width:860px){.play{width:min(100%,calc(100svh - 150px))}}
+/* Als App installiert: iOS legt einen Unschärfe-Verlauf ca. 44px unter die Statusleiste – Kopfleisten-Inhalt erst darunter beginnen */
+@media (display-mode:standalone){
+  .band .in{padding-top:calc(env(safe-area-inset-top) + 44px)}
+  .play{width:min(100%,560px,calc(100svh - 344px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+}
+@media (display-mode:standalone) and (min-width:860px){.play{width:min(100%,calc(100svh - 194px))}}
 </style>
 </head>
 <body>
