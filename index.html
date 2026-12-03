@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sudoku</title>
+<meta name="theme-color" content="#1d43d1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+body{overscroll-behavior-y:none}
+.band .in{padding-top:max(6px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.app{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.play{width:min(100%,560px,calc(100svh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+.sheet{padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px))}
+@media (min-width:860px){.play{width:min(100%,calc(100svh - 150px))}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig und konzentriert – ein gutes Rätselheft, kein Spielautomat.
+   IDEA: die gedruckte Rätselseite: Vorgaben in Druckerschwarz, eigene Zahlen in blauer Tinte, Notizen in Bleistift, Tipps mit Textmarker.
+   PICTURE: das Spielfeld selbst, groß und ganz oben; nichts daneben auf dem Handy.
+   COLOUR+TYPE: Papierweiß, Tintenblau als Band und Eingabefarbe, Textmarker-Gelb nur für Tipps, Signalrot nur für Fehler; Outfit für Ziffern, Figtree für Text.
+   LAYOUT: Band → Statuszeile → Brett → Werkzeuge → Ziffern; ab 860px Brett links, Steuerung rechts. */
+:root{color-scheme:light;--bg:#fff;--ink:#131722;--sub:#5b6476;--line:#c5cbd8;--thick:#131722;--blue:#1d43d1;--uink:#1d43d1;--onblue:#fff;--band:#1d43d1;--bandink:#fff;--peer:#ecf1fe;--same:#c9d7fc;--sel:#a7bdfa;--err:#cf2237;--errbg:#ffe3e7;--mark:#ffe97f;--markarea:#fff7cc;--markline:#d8a800;--soft:#f1f3f8;--card:#fff;--scrim:rgba(8,12,28,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c0f16;--ink:#eceff6;--sub:#9aa3b5;--line:#2a3142;--thick:#a9b2c6;--blue:#86a2ff;--uink:#93acff;--onblue:#0c0f16;--band:#16224f;--bandink:#eef2ff;--peer:#141b2e;--same:#22315f;--sel:#2e4596;--err:#ff6878;--errbg:#3c1620;--mark:#5a4b10;--markarea:#2c2712;--markline:#e0bb2c;--soft:#171c28;--card:#121722;--scrim:rgba(0,0,0,.6)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c0f16;--ink:#eceff6;--sub:#9aa3b5;--line:#2a3142;--thick:#a9b2c6;--blue:#86a2ff;--uink:#93acff;--onblue:#0c0f16;--band:#16224f;--bandink:#eef2ff;--peer:#141b2e;--same:#22315f;--sel:#2e4596;--err:#ff6878;--errbg:#3c1620;--mark:#5a4b10;--markarea:#2c2712;--markline:#e0bb2c;--soft:#171c28;--card:#121722;--scrim:rgba(0,0,0,.6)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.band{background:var(--band);color:var(--bandink)}
+.band .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px 12px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:600 22px/1 Outfit,sans-serif;letter-spacing:.2px}
+.brand svg{width:26px;height:26px}
+.hb{display:flex;align-items:center;gap:6px;min-width:44px;min-height:44px;justify-content:center;border-radius:12px;padding:0 10px;font-weight:600}
+.hb:hover{background:rgba(255,255,255,.12)}
+.hb .s{display:none}
+@media (max-width:420px){.hb .l{display:none}.hb .s{display:inline}}
+.app{max-width:1080px;margin:0 auto;padding:10px 12px 24px;display:grid;gap:12px;justify-items:center}
+.play{width:min(100%,560px,calc(100svh - 300px));min-width:min(100%,300px)}
+.status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;font-size:15px;color:var(--sub)}
+.lvl{display:flex;gap:6px;align-items:center;min-height:40px;padding:0 4px;color:var(--ink);white-space:nowrap}
+.lvl b{font-weight:700}
+.mis b,.time span{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.mis.hot b{color:var(--err)}
+.time{display:flex;align-items:center;gap:2px;white-space:nowrap}
+.pz{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--ink)}
+.pz:hover{background:var(--soft)}
+.wrap{position:relative}
+.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));aspect-ratio:1;border:2.5px solid var(--thick);border-radius:6px;overflow:hidden;container-type:inline-size;background:var(--bg);user-select:none;-webkit-user-select:none}
+.cell{touch-action:manipulation;position:relative;display:grid;place-items:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font:500 6.7cqw/1 Outfit,system-ui,sans-serif;cursor:pointer;transition:background-color .12s}
+.cell.c2,.cell.c5{border-right:2px solid var(--thick)}.cell.r2,.cell.r5{border-bottom:2px solid var(--thick)}
+.cell.c8{border-right:0}.cell.r8{border-bottom:0}
+.cell.user{color:var(--uink)}
+.cell.peer{background:var(--peer)}.cell.hu{background:var(--markarea)}.cell.same{background:var(--same)}
+.cell.hx{background:repeating-linear-gradient(135deg,var(--markarea) 0 5px,var(--mark) 5px 7px)}
+.cell.hc{background:var(--mark)}
+.cell.ht{background:var(--mark);box-shadow:inset 0 0 0 3px var(--markline)}
+.cell.sel{background:var(--sel)}
+.cell.err{color:var(--err)}.cell.err:not(.sel){background:var(--errbg)}
+.cell.bad{box-shadow:inset 0 0 0 2.5px var(--err)}
+.ghost{color:var(--ink);opacity:.45}
+.notes{position:absolute;inset:1px;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));font:500 2.75cqw/1 Outfit,sans-serif;color:var(--sub)}
+.notes span{display:grid;place-items:center;border-radius:3px}
+.notes span.hit{background:var(--blue);color:var(--onblue)}
+.board.paused .cell{color:transparent}.board.paused .notes{visibility:hidden}
+.cover{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:6px;padding:20px}
+.cover[hidden]{display:none}
+.cover b{font:600 24px/1.1 Outfit,sans-serif}
+.cover .play-btn{width:72px;height:72px;border-radius:50%;background:var(--blue);color:var(--onblue);display:grid;place-items:center}
+.cover .play-btn svg{width:32px;height:32px;fill:currentColor;stroke:none}
+.side{width:min(100%,560px);display:grid;gap:10px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tool{display:grid;justify-items:center;gap:3px;min-height:58px;padding:6px 0;border-radius:14px;color:var(--sub);font-size:13px;font-weight:600}
+.tool:hover{background:var(--soft)}
+.tool .ic{position:relative}
+.tool svg.i{width:26px;height:26px}
+.pill{position:absolute;top:-6px;left:16px;font:700 11px/1 Figtree,sans-serif;padding:3px 5px;border-radius:99px;background:var(--soft);color:var(--sub);border:1.5px solid var(--bg)}
+.tool.on{color:var(--blue)}.tool.on .pill{background:var(--blue);color:var(--onblue)}
+.tool:disabled{opacity:.4;cursor:default}
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.num{display:grid;justify-items:center;align-content:center;min-height:60px;border-radius:12px;font:500 clamp(28px,8.6vw,38px)/1 Outfit,sans-serif;color:var(--blue)}
+.num small{font:600 13px/1.4 Figtree,sans-serif;color:var(--sub);min-height:18px}
+.num:active{background:var(--soft)}
+.num.done{visibility:hidden}
+.pad.notes-on .num{color:var(--sub)}
+.pad.off{opacity:.35;pointer-events:none}
+.keys{display:none;margin:4px 0 0;font-size:13px;color:var(--sub)}
+.hintcard{background:var(--markarea);border:1.5px solid var(--markline);border-radius:16px;padding:12px 14px 14px}
+.hintcard[hidden]{display:none}
+.side.hinting .tools,.side.hinting .pad{display:none}
+.hh{display:flex;align-items:center;gap:8px;font:600 18px/1.2 Outfit,sans-serif}
+.hh svg{color:var(--markline)}
+.hh .x{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.hintcard p{margin:4px 0 8px;font-size:16px}
+.hintcard details{margin:0 0 10px;font-size:15px}
+.hintcard summary{cursor:pointer;font-weight:600;min-height:32px}
+.hintcard ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;max-height:30svh;overflow:auto}
+.hintcard ol button{display:block;width:100%;text-align:left;font-size:15px;line-height:1.45;border-radius:8px;padding:2px 4px}
+.hintcard ol button.on{background:var(--mark)}
+.warn{color:var(--err);font-size:15px!important}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;font-weight:700;background:var(--soft);flex:1 1 auto}
+.btn.pri{background:var(--blue);color:var(--onblue)}
+.hintcard .btn{background:var(--card)}.hintcard .btn.pri{background:var(--ink);color:var(--bg)}
+@media (min-width:860px){
+  .app{grid-template-columns:minmax(0,560px) minmax(300px,360px);justify-content:center;align-items:start;column-gap:36px;padding-top:24px}
+  .play{width:min(100%,calc(100svh - 150px));min-width:420px}
+  .side{width:100%;padding-top:52px}
+  .pad{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .num{min-height:80px;background:var(--soft);border-radius:16px;font-size:40px}
+  .num:hover{background:var(--peer)}
+  .keys{display:block}
+}
+.ov{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.open{display:flex}
+.sheet{background:var(--card);width:min(100%,600px);max-height:90svh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 18px 26px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media (min-width:700px){.ov{align-items:center}.sheet{border-radius:22px}}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sh h2{margin:0 auto 0 0;font:600 26px/1.1 Outfit,sans-serif}
+.sh .x{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--soft)}
+.levels{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.lv{flex:1 0 auto;padding:9px 12px;border-radius:14px;background:var(--soft);text-align:left;min-height:56px}
+.lv b{display:block;font-weight:700}
+.lv span{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.lv.on{background:var(--blue);color:var(--onblue)}.lv.on span{color:inherit;opacity:.85}
+.desc{color:var(--sub);margin:12px 0 8px;font-size:15px}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--blue)}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.go{margin:14px 0 16px}
+.pages{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.pg{flex:none;min-height:36px;padding:0 12px;border-radius:99px;background:var(--soft);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.pg.on{background:var(--ink);color:var(--bg)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px;margin-top:8px}
+.tile{aspect-ratio:1;border-radius:10px;background:var(--soft);font:500 14px/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.tile.ok{background:var(--blue);color:var(--onblue)}
+.tile.wip{box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue)}
+.tile.cur{outline:2.5px solid var(--ink);outline-offset:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;background:var(--soft)}
+.legend i.ok{background:var(--blue)}.legend i.wip{box-shadow:inset 0 0 0 2px var(--blue)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--sub);font-weight:600}
+tfoot td{font-weight:700;border-bottom:0}
+.list{display:grid}
+.list>button{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 6px;border-bottom:1px solid var(--line);text-align:left;font-weight:600}
+.list>button:last-child{border-bottom:0}
+.set{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set div{flex:1}.set b{display:block;font-weight:600}.set span{font-size:14px;color:var(--sub)}
+.sw{flex:none;width:52px;height:32px;border-radius:99px;background:var(--line);position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--blue)}.sw[aria-checked=true]::after{transform:translateX(20px)}
+.sw:disabled{opacity:.4}
+.note{font-size:14px;color:var(--sub);margin:14px 0 0}
+.win{text-align:center;padding:6px 0 2px}
+.win .ck{width:64px;height:64px;border-radius:50%;background:var(--blue);color:var(--onblue);display:grid;place-items:center;margin:4px auto 10px}
+.win .ck svg{width:34px;height:34px;stroke-width:3}
+.win h2{margin:0;font:600 34px/1.05 Outfit,sans-serif}
+.win .big{font:600 52px/1 Outfit,sans-serif;margin:14px 0 4px;font-variant-numeric:tabular-nums}
+.win .badge{display:inline-block;margin:6px 0 0;padding:4px 10px;border-radius:99px;background:var(--mark);font-weight:700;font-size:14px;color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 18px}
+.facts div{background:var(--soft);border-radius:14px;padding:10px 6px}
+.facts b{display:block;font:600 22px/1.2 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.facts span{font-size:13px;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:28px;width:max-content;transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:30;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.cell[data-fx=flash]{animation:flash .55s ease}
+.cell[data-fx=wave]{animation:wave .7s ease both;animation-delay:var(--d)}
+.cell[data-fx=shake]{animation:shake .3s ease}
+@keyframes flash{40%{background:var(--same)}}
+@keyframes wave{40%{background:var(--sel);transform:scale(.9)}}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.cell[data-fx]{animation:none}.cell,.sw,.sw::after,.toast{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="M8 20h12"/><path d="m5.6 13.4 7.8-7.8a2 2 0 0 1 2.8 0l2.6 2.6a2 2 0 0 1 0 2.8L11 19.8H8.4l-2.8-2.8a2.5 2.5 0 0 1 0-3.6z"/><path d="m9.5 9.5 5.2 5.2"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M13 20h8"/><path d="M16.5 3.6a2.1 2.1 0 0 1 3 3L7.5 18.5 3.5 19.5l1-4z"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7v.5h6V16c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 2.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 3.5v5h5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+</svg>
+
+<header class="band"><div class="in">
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 1v24M16.7 1v24M1 9.3h24M1 16.7h24" stroke="currentColor" stroke-width="1.3" opacity=".7"/><rect x="10.3" y="10.3" width="5.4" height="5.4" rx="1" fill="currentColor"/></svg>Sudoku</div>
+  <button class="hb" id="bNew"><svg class="i"><use href="#i-plus"/></svg><span class="l">Neues Spiel</span><span class="s">Neu</span></button>
+  <button class="hb" id="bStats" aria-label="Statistik"><svg class="i"><use href="#i-chart"/></svg></button>
+  <button class="hb" id="bMenu" aria-label="Menü"><svg class="i"><use href="#i-dots"/></svg></button>
+</div></header>
+
+<main class="app">
+  <section class="play" aria-label="Spielfeld">
+    <div class="status">
+      <button class="lvl" id="lvlBtn" aria-label="Stufe und Rätsel wählen"><b id="lvlName">Sudoku</b><span id="lvlNum"></span></button>
+      <div class="mis" id="mis">Fehler <b id="misN">0</b></div>
+      <div class="time"><span id="clock">00:00</span><button class="pz" id="bPause" aria-label="Pause"><svg class="i"><use id="pzIcon" href="#i-pause"/></svg></button></div>
+    </div>
+    <div class="wrap">
+      <div class="board" id="board" role="grid" aria-label="Sudoku-Feld"></div>
+      <div class="cover" id="cover"><b>Lade Rätsel …</b></div>
+    </div>
+  </section>
+  <section class="side" id="side">
+    <div class="hintcard" id="hintcard" hidden aria-live="polite"></div>
+    <div class="tools">
+      <button class="tool" id="tUndo"><span class="ic"><svg class="i"><use href="#i-undo"/></svg></span>Rückgängig</button>
+      <button class="tool" id="tErase"><span class="ic"><svg class="i"><use href="#i-erase"/></svg></span>Löschen</button>
+      <button class="tool" id="tNotes" aria-pressed="false"><span class="ic"><svg class="i"><use href="#i-pencil"/></svg><span class="pill" id="notesPill">aus</span></span>Notizen</button>
+      <button class="tool" id="tHint"><span class="ic"><svg class="i"><use href="#i-bulb"/></svg></span>Tipp</button>
+    </div>
+    <div class="pad" id="pad"></div>
+    <p class="keys">Tastatur: 1–9 eintragen · Umschalt+Zahl Notiz · Pfeile bewegen · N Notizen · Entf löschen · Strg+Z zurück · H Tipp · Leertaste Pause</p>
+  </section>
+</main>
+
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* Sudoku-Engine: Löser, menschliche Techniken, Tipps (deutsch). Browser: window.SE, Node: module.exports */
+(function (root) {
+'use strict';
+const ALL = 0x3FE;
+const ROW = new Int8Array(81), COL = new Int8Array(81), BOX = new Int8Array(81);
+for (let i = 0; i < 81; i++) { ROW[i] = (i / 9) | 0; COL[i] = i % 9; BOX[i] = ((ROW[i] / 3) | 0) * 3 + ((COL[i] / 3) | 0); }
+const UNITS = [];
+for (let r = 0; r < 9; r++) UNITS.push([0, 1, 2, 3, 4, 5, 6, 7, 8].map(c => r * 9 + c));
+for (let c = 0; c < 9; c++) UNITS.push([0, 1, 2, 3, 4, 5, 6, 7, 8].map(r => r * 9 + c));
+for (let b = 0; b < 9; b++) { const br = ((b / 3) | 0) * 3, bc = (b % 3) * 3, a = []; for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) a.push((br + dr) * 9 + bc + dc); UNITS.push(a); }
+const CU = [], PEERS = [], SEE = new Uint8Array(6561);
+for (let i = 0; i < 81; i++) {
+  CU.push([ROW[i], 9 + COL[i], 18 + BOX[i]]);
+  const s = new Set(); for (const u of CU[i]) for (const j of UNITS[u]) if (j !== i) s.add(j);
+  PEERS.push([...s]); for (const j of s) SEE[i * 81 + j] = 1;
+}
+const POP = new Uint8Array(1024); for (let m = 1; m < 1024; m++) POP[m] = POP[m >> 1] + (m & 1);
+const DIG = []; for (let m = 0; m < 1024; m++) { const a = []; for (let d = 1; d <= 9; d++) if (m & (1 << d)) a.push(d); DIG.push(a); }
+const first = m => 31 - Math.clz32(m & -m);
+const BOXU = [18, 19, 20, 21, 22, 23, 24, 25, 26], LINEU = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+const ALLU = BOXU.concat(LINEU);
+
+/* ---------- Backtracking-Löser (Eindeutigkeit, Lösung) ---------- */
+function solve(grid, limit) {
+  limit = limit || 2;
+  const v = Int8Array.from(grid), rm = new Uint16Array(9), cm = new Uint16Array(9), bm = new Uint16Array(9), emp = [];
+  for (let i = 0; i < 81; i++) {
+    const d = v[i]; if (!d) { emp.push(i); continue; }
+    const b = 1 << d; if ((rm[ROW[i]] | cm[COL[i]] | bm[BOX[i]]) & b) return { count: 0, solution: null };
+    rm[ROW[i]] |= b; cm[COL[i]] |= b; bm[BOX[i]] |= b;
+  }
+  let count = 0, solution = null; const n = emp.length;
+  function rec(k) {
+    if (k === n) { count++; if (!solution) solution = Int8Array.from(v); return count >= limit; }
+    let bj = -1, bmask = 0, bc = 10;
+    for (let j = k; j < n; j++) {
+      const i = emp[j], m = ALL & ~(rm[ROW[i]] | cm[COL[i]] | bm[BOX[i]]), p = POP[m];
+      if (p < bc) { bc = p; bj = j; bmask = m; if (p <= 1) break; }
+    }
+    if (bc === 0) return false;
+    const t = emp[k]; emp[k] = emp[bj]; emp[bj] = t;
+    const i = emp[k], r = ROW[i], c = COL[i], b = BOX[i];
+    let m = bmask;
+    while (m) {
+      const lb = m & -m; m ^= lb; v[i] = 31 - Math.clz32(lb);
+      rm[r] |= lb; cm[c] |= lb; bm[b] |= lb;
+      if (rec(k + 1)) return true;
+      rm[r] ^= lb; cm[c] ^= lb; bm[b] ^= lb;
+    }
+    v[i] = 0; return false;
+  }
+  rec(0);
+  return { count, solution };
+}
+
+function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+function randomGrid(rng) {
+  const v = new Int8Array(81), rm = new Uint16Array(9), cm = new Uint16Array(9), bm = new Uint16Array(9);
+  function rec() {
+    let bi = -1, bmask = 0, bc = 10;
+    for (let i = 0; i < 81; i++) if (!v[i]) { const m = ALL & ~(rm[ROW[i]] | cm[COL[i]] | bm[BOX[i]]), p = POP[m]; if (p < bc) { bc = p; bi = i; bmask = m; if (p <= 1) break; } }
+    if (bi < 0) return true; if (bc === 0) return false;
+    for (const d of shuffle(DIG[bmask].slice(), rng)) {
+      const lb = 1 << d; v[bi] = d; rm[ROW[bi]] |= lb; cm[COL[bi]] |= lb; bm[BOX[bi]] |= lb;
+      if (rec()) return true;
+      rm[ROW[bi]] ^= lb; cm[COL[bi]] ^= lb; bm[BOX[bi]] ^= lb;
+    }
+    v[bi] = 0; return false;
+  }
+  rec(); return v;
+}
+
+/* Löcher graben bis minGivens erreicht oder nichts mehr entfernbar ist (eindeutig bleibt) */
+function dig(sol, rng, minGivens) {
+  const p = Int8Array.from(sol); let givens = 81;
+  for (const i of shuffle([...Array(81).keys()], rng)) {
+    if (givens <= minGivens) break;
+    const d = p[i]; p[i] = 0;
+    if (solve(p, 2).count !== 1) p[i] = d; else givens--;
+  }
+  return { puzzle: p, givens };
+}
+
+/* ---------- Logik-Zustand ---------- */
+function fromGrid(g) {
+  const v = Int8Array.from(g), c = new Uint16Array(81);
+  for (let i = 0; i < 81; i++) if (!v[i]) { let m = ALL; for (const p of PEERS[i]) if (v[p]) m &= ~(1 << v[p]); c[i] = m; }
+  return { v, c };
+}
+const cloneSt = st => ({ v: Int8Array.from(st.v), c: Uint16Array.from(st.c) });
+function place(st, i, d) { st.v[i] = d; st.c[i] = 0; const b = ~(1 << d); for (const p of PEERS[i]) st.c[p] &= b; }
+function applyStep(st, s) { if (s.elim) for (const [i, d] of s.elim) st.c[i] &= ~(1 << d); if (s.place) place(st, s.place.i, s.place.d); }
+function unitPlaced(st, u) { let m = 0; for (const i of UNITS[u]) if (st.v[i]) m |= 1 << st.v[i]; return m; }
+function combos(arr, n, fn) {
+  const idx = []; let out = null;
+  (function rec(s, k) {
+    if (k === n) { const r = fn(idx.map(x => arr[x])); if (r) { out = r; return true; } return false; }
+    for (let x = s; x <= arr.length - (n - k); x++) { idx[k] = x; if (rec(x + 1, k + 1)) return true; }
+    return false;
+  })(0, 0);
+  return out;
+}
+
+/* ---------- Techniken ---------- */
+function tFullHouse(st) {
+  for (const u of ALLU) {
+    let e = -1, n = 0; for (const i of UNITS[u]) if (!st.v[i]) { n++; e = i; if (n > 1) break; }
+    if (n === 1 && POP[st.c[e]] === 1) return { t: 'fullHouse', place: { i: e, d: first(st.c[e]) }, units: [u], cells: [e] };
+  }
+  return null;
+}
+function tNakedSingle(st) {
+  for (let i = 0; i < 81; i++) if (!st.v[i] && POP[st.c[i]] === 1) return { t: 'nakedSingle', place: { i, d: first(st.c[i]) }, units: [], cells: [i] };
+  return null;
+}
+function tHiddenSingle(st, us, t) {
+  for (const u of us) {
+    const pm = unitPlaced(st, u);
+    for (let d = 1; d <= 9; d++) {
+      if (pm & (1 << d)) continue;
+      let n = 0, at = -1; for (const i of UNITS[u]) if (st.c[i] & (1 << d)) { n++; at = i; if (n > 1) break; }
+      if (n === 1) return { t, place: { i: at, d }, units: [u], cells: [at], d };
+    }
+  }
+  return null;
+}
+function tPointing(st) {
+  for (let b = 0; b < 9; b++) {
+    const u = 18 + b;
+    for (let d = 1; d <= 9; d++) {
+      const bd = 1 << d, cells = []; let rows = 0, cols = 0;
+      for (const i of UNITS[u]) if (st.c[i] & bd) { cells.push(i); rows |= 1 << ROW[i]; cols |= 1 << COL[i]; }
+      if (cells.length < 2) continue;
+      for (const [mask, lu] of [[rows, ROW[cells[0]]], [cols, 9 + COL[cells[0]]]]) {
+        if (POP[mask] !== 1) continue;
+        const elim = []; for (const i of UNITS[lu]) if (BOX[i] !== b && (st.c[i] & bd)) elim.push([i, d]);
+        if (elim.length) return { t: 'pointing', d, units: [u, lu], cells, elim };
+      }
+    }
+  }
+  return null;
+}
+function tClaiming(st) {
+  for (const u of LINEU) {
+    for (let d = 1; d <= 9; d++) {
+      const bd = 1 << d, cells = []; let boxes = 0;
+      for (const i of UNITS[u]) if (st.c[i] & bd) { cells.push(i); boxes |= 1 << BOX[i]; }
+      if (cells.length < 2 || POP[boxes] !== 1) continue;
+      const bu = 18 + BOX[cells[0]], elim = [];
+      for (const i of UNITS[bu]) if ((u < 9 ? ROW[i] !== u : COL[i] !== u - 9) && (st.c[i] & bd)) elim.push([i, d]);
+      if (elim.length) return { t: 'claiming', d, units: [u, bu], cells, elim };
+    }
+  }
+  return null;
+}
+function tNakedSubset(st, n, t) {
+  for (const u of ALLU) {
+    const emp = UNITS[u].filter(i => !st.v[i]);
+    if (emp.length <= n) continue;
+    const cand = emp.filter(i => POP[st.c[i]] >= 2 && POP[st.c[i]] <= n);
+    if (cand.length < n) continue;
+    const r = combos(cand, n, cb => {
+      let m = 0; for (const i of cb) m |= st.c[i];
+      if (POP[m] !== n) return null;
+      const elim = []; for (const i of emp) if (!cb.includes(i) && (st.c[i] & m)) for (const d of DIG[st.c[i] & m]) elim.push([i, d]);
+      return elim.length ? { t, units: [u], cells: cb.slice(), digits: DIG[m], elim } : null;
+    });
+    if (r) return r;
+  }
+  return null;
+}
+function tHiddenSubset(st, n, t) {
+  for (const u of ALLU) {
+    const pm = unitPlaced(st, u), ds = [], pos = {};
+    if (9 - POP[pm] <= n) continue;
+    for (let d = 1; d <= 9; d++) {
+      if (pm & (1 << d)) continue;
+      let m = 0; for (let k = 0; k < 9; k++) if (st.c[UNITS[u][k]] & (1 << d)) m |= 1 << k;
+      if (POP[m] >= 2 && POP[m] <= n) { ds.push(d); pos[d] = m; }
+    }
+    if (ds.length < n) continue;
+    const r = combos(ds, n, cb => {
+      let m = 0, dm = 0; for (const d of cb) { m |= pos[d]; dm |= 1 << d; }
+      if (POP[m] !== n) return null;
+      const elim = [], cells = [];
+      for (let k = 0; k < 9; k++) if (m & (1 << k)) { const i = UNITS[u][k]; cells.push(i); for (const d of DIG[st.c[i] & ~dm]) elim.push([i, d]); }
+      return elim.length ? { t, units: [u], cells, digits: cb.slice(), elim } : null;
+    });
+    if (r) return r;
+  }
+  return null;
+}
+function tFish(st, n, t) {
+  for (let d = 1; d <= 9; d++) {
+    const bd = 1 << d;
+    for (let o = 0; o < 2; o++) {
+      const base = [], masks = {};
+      for (let k = 0; k < 9; k++) {
+        const u = o ? 9 + k : k; let m = 0;
+        for (let j = 0; j < 9; j++) if (st.c[UNITS[u][j]] & bd) m |= 1 << j;
+        if (POP[m] >= 2 && POP[m] <= n) { base.push(k); masks[k] = m; }
+      }
+      if (base.length < n) continue;
+      const r = combos(base, n, cb => {
+        let m = 0; for (const k of cb) m |= masks[k];
+        if (POP[m] !== n) return null;
+        const elim = [], cells = [], cover = [];
+        for (let j = 0; j < 9; j++) if (m & (1 << j)) {
+          const cu = o ? j : 9 + j; cover.push(cu);
+          for (const i of UNITS[cu]) if (st.c[i] & bd) { if (cb.includes(o ? COL[i] : ROW[i])) cells.push(i); else elim.push([i, d]); }
+        }
+        return elim.length ? { t, d, units: cb.map(k => (o ? 9 + k : k)), cover, cells, elim } : null;
+      });
+      if (r) return r;
+    }
+  }
+  return null;
+}
+function tXYWing(st) {
+  const bv = []; for (let i = 0; i < 81; i++) if (!st.v[i] && POP[st.c[i]] === 2) bv.push(i);
+  for (const p of bv) {
+    const pm = st.c[p];
+    for (const a of bv) {
+      if (a === p || !SEE[p * 81 + a]) continue;
+      const am = st.c[a], ia = am & pm; if (am === pm || POP[ia] !== 1) continue;
+      const z = am & ~pm, other = pm & ~ia;
+      for (const b of bv) {
+        if (b === p || b === a || !SEE[p * 81 + b] || st.c[b] !== (other | z)) continue;
+        const zd = first(z), elim = [];
+        for (let i = 0; i < 81; i++) if (i !== p && (st.c[i] & z) && SEE[a * 81 + i] && SEE[b * 81 + i]) elim.push([i, zd]);
+        if (elim.length) return { t: 'xyWing', cells: [p, a, b], pivot: p, d: zd, digits: DIG[pm], units: [], elim };
+      }
+    }
+  }
+  return null;
+}
+function tXYZWing(st) {
+  const bv = []; for (let i = 0; i < 81; i++) if (!st.v[i] && POP[st.c[i]] === 2) bv.push(i);
+  for (let p = 0; p < 81; p++) {
+    if (st.v[p] || POP[st.c[p]] !== 3) continue;
+    const pm = st.c[p], wings = bv.filter(a => SEE[p * 81 + a] && !(st.c[a] & ~pm));
+    for (let x = 0; x < wings.length; x++) for (let y = x + 1; y < wings.length; y++) {
+      const a = wings[x], b = wings[y]; if (st.c[a] === st.c[b]) continue;
+      const z = st.c[a] & st.c[b]; if (POP[z] !== 1) continue;
+      const zd = first(z), elim = [];
+      for (let i = 0; i < 81; i++) if (i !== p && i !== a && i !== b && (st.c[i] & z) && SEE[p * 81 + i] && SEE[a * 81 + i] && SEE[b * 81 + i]) elim.push([i, zd]);
+      if (elim.length) return { t: 'xyzWing', cells: [p, a, b], pivot: p, d: zd, digits: DIG[pm], units: [], elim };
+    }
+  }
+  return null;
+}
+/* Widerspruch per Annahme + einfache Schritte (für Meister-Tipps) */
+function contradiction(st) {
+  for (let i = 0; i < 81; i++) if (!st.v[i] && !st.c[i]) return { kind: 'cell', i };
+  for (const u of ALLU) {
+    const pm = unitPlaced(st, u);
+    for (let d = 1; d <= 9; d++) {
+      if (pm & (1 << d)) continue;
+      let any = false; for (const i of UNITS[u]) if (st.c[i] & (1 << d)) { any = true; break; }
+      if (!any) return { kind: 'unit', u, d };
+    }
+  }
+  return null;
+}
+function propagate(st, max) {
+  for (let k = 0; k <= max; k++) {
+    const c = contradiction(st); if (c) return { c, steps: k };
+    const s = tNakedSingle(st) || tHiddenSingle(st, ALLU, 'h');
+    if (!s) return null;
+    place(st, s.place.i, s.place.d);
+  }
+  return null;
+}
+function tTrial(st) {
+  let best = null;
+  for (let size = 2; size <= 4 && !best; size++) {
+    for (let i = 0; i < 81; i++) {
+      if (st.v[i] || POP[st.c[i]] !== size) continue;
+      for (const d of DIG[st.c[i]]) {
+        const s = cloneSt(st); place(s, i, d);
+        const r = propagate(s, best ? best.steps - 1 : 40);
+        if (r && (!best || r.steps < best.steps)) best = { i, d, steps: r.steps, why: r.c };
+      }
+    }
+  }
+  if (!best) return null;
+  const cells = [best.i]; if (best.why.kind === 'cell') cells.push(best.why.i);
+  return { t: 'trial', d: best.d, cells, units: best.why.kind === 'unit' ? [best.why.u] : [], why: best.why, steps: best.steps, elim: [[best.i, best.d]] };
+}
+
+const TECHS = [
+  ['fullHouse', 0, 1.0, tFullHouse],
+  ['hiddenSingleBox', 0, 1.2, s => tHiddenSingle(s, BOXU, 'hiddenSingleBox')],
+  ['nakedSingle', 0, 2.3, tNakedSingle],
+  ['hiddenSingleLine', 0, 1.5, s => tHiddenSingle(s, LINEU, 'hiddenSingleLine')],
+  ['pointing', 1, 2.6, tPointing],
+  ['claiming', 1, 2.8, tClaiming],
+  ['nakedPair', 2, 3.0, s => tNakedSubset(s, 2, 'nakedPair')],
+  ['hiddenPair', 2, 3.4, s => tHiddenSubset(s, 2, 'hiddenPair')],
+  ['nakedTriple', 2, 3.6, s => tNakedSubset(s, 3, 'nakedTriple')],
+  ['hiddenTriple', 2, 4.0, s => tHiddenSubset(s, 3, 'hiddenTriple')],
+  ['xWing', 3, 3.2, s => tFish(s, 2, 'xWing')],
+  ['xyWing', 3, 4.2, tXYWing],
+  ['swordfish', 3, 3.8, s => tFish(s, 3, 'swordfish')],
+  ['xyzWing', 3, 4.4, tXYZWing],
+  ['nakedQuad', 3, 5.0, s => tNakedSubset(s, 4, 'nakedQuad')],
+  ['hiddenQuad', 3, 5.4, s => tHiddenSubset(s, 4, 'hiddenQuad')],
+  ['jellyfish', 3, 5.2, s => tFish(s, 4, 'jellyfish')],
+  ['trial', 4, 7.0, tTrial]
+];
+const W = {}; for (const t of TECHS) W[t[0]] = t[2];
+
+function findStep(st, maxTier) {
+  for (const [, tier, , fn] of TECHS) {
+    if (tier > maxTier) break;
+    const s = fn(st); if (s) { s.tier = tier; return s; }
+  }
+  return null;
+}
+
+/* Bewertung: höchste nötige Stufe (4 = mit Technik-Set 0–3 nicht lösbar) */
+function grade(g) {
+  const st = fromGrid(g), used = {}; let maxTier = 0, score = 0, hard = 0;
+  for (;;) {
+    let open = 0; for (let i = 0; i < 81; i++) if (!st.v[i]) open++;
+    if (!open) break;
+    const s = findStep(st, 3);
+    if (!s) return { maxTier: 4, used, score: 1000 + score, open };
+    applyStep(st, s); used[s.t] = (used[s.t] || 0) + 1;
+    if (s.tier > maxTier) maxTier = s.tier;
+    score += W[s.t]; if (s.tier >= 1) hard++;
+  }
+  return { maxTier, used, score, hard };
+}
+
+/* ---------- Tipp ---------- */
+function hint(values, notes, solution) {
+  const wrong = []; for (let i = 0; i < 81; i++) if (values[i] && values[i] !== solution[i]) wrong.push(i);
+  if (wrong.length) return { kind: 'wrong', cells: wrong };
+  const st = fromGrid(values), badNotes = [];
+  for (let i = 0; i < 81; i++) if (!values[i] && notes[i]) {
+    if (notes[i] & (1 << solution[i])) st.c[i] &= notes[i]; else badNotes.push(i);
+  }
+  const chain = [];
+  for (let k = 0; k < 40; k++) {
+    const s = findStep(st, 4);
+    if (!s) return { kind: 'stuck', chain, badNotes, cands: st.c };
+    chain.push(s);
+    if (s.place) return { kind: 'step', chain, badNotes, cands: st.c };
+    applyStep(st, s);
+  }
+  return { kind: 'elim', chain, badNotes, cands: st.c };
+}
+
+/* ---------- Texte ---------- */
+const NAMES = {
+  fullHouse: 'Letzte freie Zelle', hiddenSingleBox: 'Versteckter Einer', hiddenSingleLine: 'Versteckter Einer',
+  nakedSingle: 'Einziger Kandidat', pointing: 'Zeigende Kandidaten', claiming: 'Linie-Block-Reduktion',
+  nakedPair: 'Nacktes Paar', hiddenPair: 'Verstecktes Paar', nakedTriple: 'Nacktes Tripel', hiddenTriple: 'Verstecktes Tripel',
+  nakedQuad: 'Nacktes Quartett', hiddenQuad: 'Verstecktes Quartett', xWing: 'X-Wing', swordfish: 'Swordfish',
+  jellyfish: 'Jellyfish', xyWing: 'XY-Wing', xyzWing: 'XYZ-Wing', trial: 'Annahme-Test'
+};
+const U = u => u < 9 ? 'Zeile ' + (u + 1) : u < 18 ? 'Spalte ' + (u - 8) : 'Block ' + (u - 17);
+const C = i => 'Z' + (ROW[i] + 1) + '/S' + (COL[i] + 1);
+const NUM = { 2: 'zwei', 3: 'drei', 4: 'vier' }, Cap = w => w[0].toUpperCase() + w.slice(1);
+const list = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];
+function elimText(s) {
+  const by = {}; for (const [i, d] of s.elim) (by[d] = by[d] || []).push(C(i));
+  return Object.keys(by).map(d => d + ' aus ' + by[d].join(', ')).join('; ');
+}
+function describe(s) {
+  const name = NAMES[s.t] || s.t; let text = '', nudge = '';
+  const u0 = s.units && s.units.length ? U(s.units[0]) : '';
+  switch (s.t) {
+    case 'fullHouse': text = `In ${u0} ist nur noch eine Zelle frei – dort fehlt die ${s.place.d}.`; nudge = `Schau dir ${u0} an: Da fehlt nur noch eine Zahl.`; break;
+    case 'hiddenSingleBox': case 'hiddenSingleLine': text = `In ${u0} passt die ${s.place.d} nur noch in eine einzige Zelle.`; nudge = `Schau dir ${u0} an: Eine Zahl hat dort nur noch einen Platz.`; break;
+    case 'nakedSingle': text = `In ${C(s.place.i)} ist nur noch die ${s.place.d} möglich – alle anderen Zahlen sind durch Zeile, Spalte oder Block ausgeschlossen.`; nudge = `Eine Zelle hat nur noch eine einzige Möglichkeit.`; break;
+    case 'pointing': text = `In ${U(s.units[0])} kann die ${s.d} nur in ${U(s.units[1])} liegen. Also fällt die ${s.d} im übrigen Teil von ${U(s.units[1])} weg.`; nudge = `Schau, wo die ${s.d} in ${U(s.units[0])} überhaupt hin kann.`; break;
+    case 'claiming': text = `In ${U(s.units[0])} kann die ${s.d} nur innerhalb von ${U(s.units[1])} stehen. Also fällt die ${s.d} in den restlichen Zellen von ${U(s.units[1])} weg.`; nudge = `Schau, wo die ${s.d} in ${U(s.units[0])} noch hin kann.`; break;
+    case 'nakedPair': case 'nakedTriple': case 'nakedQuad': { const w = NUM[s.cells.length]; text = `${Cap(w)} Zellen in ${u0} haben zusammen nur die Kandidaten ${list(s.digits)}. Diese Zahlen gehören dorthin und fallen im Rest von ${u0} weg.`; nudge = `In ${u0} teilen sich ${w} Zellen dieselben ${w} Kandidaten.`; } break;
+    case 'hiddenPair': case 'hiddenTriple': case 'hiddenQuad': { const w = NUM[s.cells.length]; text = `In ${u0} können ${list(s.digits)} nur in ${w} Zellen stehen. Dort fallen alle anderen Kandidaten weg.`; nudge = `In ${u0} haben ${w} Zahlen nur dieselben ${w} Plätze.`; } break;
+    case 'xWing': case 'swordfish': case 'jellyfish': {
+      const lines = s.units.map(U), covers = s.cover.map(U);
+      text = `Die ${s.d} kann in ${list(lines)} jeweils nur in ${list(covers)} stehen. Damit ist die ${s.d} in ${list(covers)} außerhalb dieser Zellen ausgeschlossen.`;
+      nudge = `Verfolge die ${s.d} in ${list(lines)}.`; break;
+    }
+    case 'xyWing': { const [p, a, b] = s.cells; text = `${C(p)} ist ${list(s.digits).replace(' und ', ' oder ')}. In beiden Fällen wird ${C(a)} oder ${C(b)} zur ${s.d}. Jede Zelle, die beide sieht, kann deshalb keine ${s.d} sein.`; nudge = `Drei Zellen mit je zwei Kandidaten bilden ein Dreieck.`; break; }
+    case 'xyzWing': { const [p, a, b] = s.cells; text = `${C(p)} (${s.digits.join('/')}) und die Zellen ${C(a)} und ${C(b)}: In jedem Fall steht in einer davon die ${s.d}. Zellen, die alle drei sehen, können keine ${s.d} sein.`; nudge = `Eine Zelle mit drei Kandidaten und zwei Partner mit je zwei.`; break; }
+    case 'trial': {
+      const why = s.why.kind === 'cell' ? `hätte ${C(s.why.i)} keine mögliche Zahl mehr` : `hätte die ${s.why.d} in ${U(s.why.u)} keinen Platz mehr`;
+      text = `Angenommen, in ${C(s.cells[0])} stünde die ${s.d}: Nach ${s.steps} einfachen Schritt${s.steps === 1 ? '' : 'en'} ${why}. Also kann dort keine ${s.d} stehen.`;
+      nudge = `Probier gedanklich aus, was passiert, wenn in ${C(s.cells[0])} die ${s.d} stünde.`; break;
+    }
+  }
+  if (s.elim && s.t !== 'trial') text += ` Entfernt: ${elimText(s)}.`;
+  return { name, text, nudge };
+}
+
+const SE = { solve, randomGrid, dig, fromGrid, place, applyStep, findStep, grade, hint, describe, shuffle, NAMES,
+  ROW, COL, BOX, UNITS, CU, PEERS, POP, DIG, ALL, cellName: C, unitName: U };
+if (typeof module !== 'undefined' && module.exports) module.exports = SE; else root.SE = SE;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const LV = [['leicht', 'Leicht'], ['mittel', 'Mittel'], ['schwer', 'Schwer'], ['experte', 'Experte'], ['meister', 'Meister']];
+const LVN = Object.fromEntries(LV);
+const DESC = {
+  leicht: 'Viele Vorgaben. Lösbar nur mit einfachen Schritten – ideal zum Warmwerden.',
+  mittel: 'Weniger Vorgaben. Du musst gezielt nach versteckten Einern suchen.',
+  schwer: 'Braucht Paare und Tripel: Notizen lohnen sich hier.',
+  experte: 'Braucht X-Wing, XY-Wing und ähnliche Muster.',
+  meister: 'Für die schwersten Stellen brauchst du Annahmen und lange Ketten.'
+};
+const KEY = 'sudoku-save-v1', LIMIT = 3, N = 1000;
+const DEF = { check: true, limit: false, same: true, area: true, auto: true, hide: true, timer: true };
+const bit = d => 1 << d, R = i => (i / 9) | 0, Cc = i => i % 9;
+const sees = (a, b) => a !== b && (R(a) === R(b) || Cc(a) === Cc(b) || SE.BOX[a] === SE.BOX[b]);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = t => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60, p = x => String(x).padStart(2, '0'); return (h ? h + ':' + p(m) : p(m)) + ':' + p(s); };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PWA = true, standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+if (PWA && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+
+/* ---------- Speicher ---------- */
+function blank() { return { v: 1, settings: { ...DEF }, setAt: 0, done: {}, games: {}, cur: null, curAt: 0 }; }
+function sanitize(s) {
+  const b = blank(); if (!s || typeof s !== 'object') return b;
+  if (s.settings && typeof s.settings === 'object') for (const k in DEF) if (typeof s.settings[k] === 'boolean') b.settings[k] = s.settings[k];
+  b.setAt = +s.setAt || 0;
+  for (const [lv] of LV) {
+    const m = s.done && s.done[lv]; b.done[lv] = {};
+    if (m && typeof m === 'object') for (const k in m) { const n = +k, r = m[k]; if (n >= 1 && n <= N && Array.isArray(r) && r.length >= 3) b.done[lv][n] = [+r[0] || 0, r[1] ? 1 : 0, +r[2] || 0]; }
+  }
+  if (s.games && typeof s.games === 'object') for (const k in s.games) {
+    const g = s.games[k];
+    if (/^(leicht|mittel|schwer|experte|meister)-\d{1,4}$/.test(k) && g && typeof g.v === 'string' && g.v.length === 81 && Array.isArray(g.n) && g.n.length === 81)
+      b.games[k] = { v: g.v.replace(/[^0-9]/g, '0'), n: g.n.map(x => (+x | 0) & 0x3FE), t: +g.t || 0, m: +g.m || 0, h: +g.h || 0, nl: !!g.nl, at: +g.at || 0 };
+  }
+  if (typeof s.cur === 'string' && /^[a-z]+-\d{1,4}$/.test(s.cur)) b.cur = s.cur;
+  b.curAt = +s.curAt || 0;
+  return b;
+}
+function merge(a, b) {
+  const m = blank(), st = a.setAt >= b.setAt ? a : b;
+  m.settings = { ...st.settings }; m.setAt = st.setAt;
+  for (const [lv] of LV) for (const src of [a, b]) for (const k in src.done[lv] || {}) {
+    const r = src.done[lv][k], c = m.done[lv][k];
+    m.done[lv][k] = c ? [Math.min(c[0], r[0]), c[1] | r[1], Math.max(c[2], r[2])] : r.slice();
+  }
+  for (const src of [a, b]) for (const k in src.games) { const g = src.games[k]; if (!m.games[k] || m.games[k].at < g.at) m.games[k] = g; }
+  for (const k in m.games) { const [lv, n] = k.split('-'), d = m.done[lv] && m.done[lv][n]; if (d && d[2] >= m.games[k].at) delete m.games[k]; }
+  const keys = Object.keys(m.games).sort((x, y) => m.games[y].at - m.games[x].at); for (const k of keys.slice(30)) delete m.games[k];
+  const cur = a.curAt >= b.curAt ? a : b; m.cur = cur.cur; m.curAt = cur.curAt;
+  return m;
+}
+function load() { try { return sanitize(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return blank(); } }
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+let saveT = 0;
+function persist(remote) { clearTimeout(saveT); saveT = setTimeout(saveLocal, 300); if (remote) schedulePush(); }
+
+let S = load(), P = null, G = null, firstRun = false;
+let sel = -1, focusD = 0, notesMode = false, paused = false, sheet = null, H = null, movedSession = false;
+
+/* ---------- Synchronisierung über das Claude-Konto ---------- */
+let ref = null, lastPushed = '', pushing = false, again = false, pushT = 0, lastPull = 0, syncState = 'local';
+function setSync(s) { syncState = s; const el = $('syncNote'); if (el) el.textContent = syncText(); }
+function syncText() {
+  return { ok: 'Dein Fortschritt wird in deinem Claude-Konto gespeichert und ist auf all deinen Geräten verfügbar.', local: 'Dein Fortschritt wird in diesem Browser gespeichert.', err: 'Speichern im Konto klappt gerade nicht – lokal ist alles gesichert.' }[syncState];
+}
+const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+async function initSync() {
+  try {
+    if (!window.claude || typeof claude.use !== 'function') return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    ref = db.doc('data/users/' + id + '/save');
+    await pull();
+  } catch (e) { ref = null; setSync('local'); }
+}
+async function pull() {
+  if (!ref) return; lastPull = Date.now();
+  try {
+    const snap = await timeout(ref.get(), 10000);
+    if (snap.exists) { const d = snap.data(); if (d && typeof d.json === 'string') { adopt(sanitize(JSON.parse(d.json))); lastPushed = d.json; } }
+    setSync('ok');
+    if (JSON.stringify(S) !== lastPushed) pushNow();
+  } catch (e) { setSync('err'); }
+}
+function adopt(remote) {
+  if (G && !G.won) storeGame(false);
+  S = merge(S, remote); saveLocal();
+  if (!P) return;
+  const sg = G && S.games[G.key];
+  const [cl, cn] = (S.cur || '').split('-');
+  if (!movedSession && S.cur && (!G || S.cur !== G.key) && LVN[cl] && S.games[S.cur]) { openGame(cl, +cn, true); if (firstRun && sheet === 'new') { firstRun = false; return closeSheet(); } }
+  else if (G && !G.won && sg && sg.at > G.at) openGame(G.lv, G.n, true);
+  else render();
+  if (sheet && sheet !== 'win' && sheet !== 'over' && sheet !== 'confirm') drawSheet();
+}
+async function pushNow() {
+  clearTimeout(pushT); if (!ref) return;
+  if (pushing) { again = true; return; }
+  const json = JSON.stringify(S); if (json === lastPushed) return;
+  pushing = true;
+  try { await ref.set({ json, at: Date.now() }); lastPushed = json; setSync('ok'); }
+  catch (e) { if (e && ['invalid_argument', 'revoked', 'not_granted', 'capability_disabled', 'capability_removed'].includes(e.code)) { ref = null; setSync('local'); } else setSync('err'); }
+  pushing = false;
+  if (again) { again = false; pushNow(); }
+}
+function schedulePush() { if (!ref) return; clearTimeout(pushT); pushT = setTimeout(pushNow, 4000); }
+
+/* ---------- Spielfeld aufbauen ---------- */
+const board = $('board'), pad = $('pad'), side = $('side'), cover = $('cover');
+board.innerHTML = Array.from({ length: 81 }, (_, i) => `<div class="cell r${R(i)} c${Cc(i)}" data-i="${i}" role="gridcell"></div>`).join('');
+const cells = [...board.children];
+pad.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button class="num" data-d="${d}" aria-label="${d}">${d}<small></small></button>`).join('');
+const nums = [...pad.children];
+
+/* ---------- Spiel ---------- */
+const solved = lv => Object.keys(S.done[lv] || {}).length;
+function nextUnsolved(lv, from) {
+  const d = S.done[lv] || {}; from = from > N ? 1 : (from || 1);
+  for (let n = from; n <= N; n++) if (!d[n]) return n;
+  for (let n = 1; n < from; n++) if (!d[n]) return n;
+  return from;
+}
+function levelBest(lv) { let b = null; for (const k in S.done[lv] || {}) { const t = S.done[lv][k][0]; if (b === null || t < b) b = t; } return b; }
+function openGame(lv, n, auto) {
+  const key = lv + '-' + n, puzzle = Int8Array.from(P[lv][n - 1], Number), sv = S.games[key];
+  G = { lv, n, key, puzzle, sol: SE.solve(puzzle, 1).solution, vals: sv ? Int8Array.from(sv.v, Number) : Int8Array.from(puzzle),
+    notes: sv ? Uint16Array.from(sv.n) : new Uint16Array(81), t: sv ? sv.t : 0, m: sv ? sv.m : 0, h: sv ? sv.h : 0, nl: sv ? sv.nl : false,
+    at: sv ? sv.at : Date.now(), undo: [], won: false, over: false, touched: !!sv };
+  for (let i = 0; i < 81; i++) if (puzzle[i]) { G.vals[i] = puzzle[i]; G.notes[i] = 0; }
+  G.over = S.settings.check && S.settings.limit && !G.nl && G.m >= LIMIT;
+  sel = -1; focusD = 0; H = null; paused = false;
+  S.cur = key; if (!auto) S.curAt = Date.now();
+  storeGame(!auto); hideHint(); cover.hidden = true; render();
+  if (G.over) openSheet('over');
+}
+function storeGame(remote) {
+  if (!G || G.won) return;
+  if (!G.touched) return persist(remote);
+  S.games[G.key] = { v: G.vals.join(''), n: Array.from(G.notes), t: G.t, m: G.m, h: G.h, nl: G.nl, at: G.at };
+  const keys = Object.keys(S.games).sort((x, y) => S.games[y].at - S.games[x].at); for (const k of keys.slice(30)) delete S.games[k];
+  persist(remote);
+}
+const active = () => G && !G.won && !G.over && !paused;
+const editable = i => i >= 0 && active() && !G.puzzle[i] && !(S.settings.check && G.vals[i] && G.vals[i] === G.sol[i]);
+function rec(list) { G.undo.push(list.map(i => [i, G.vals[i], G.notes[i]])); if (G.undo.length > 300) G.undo.shift(); }
+function after() { G.at = Date.now(); G.touched = true; movedSession = true; storeGame(true); render(); }
+function fx(i, name) { if (reduce) return; const el = cells[i]; el.removeAttribute('data-fx'); void el.offsetWidth; el.dataset.fx = name; }
+board.addEventListener('animationend', e => { const c = e.target.closest('.cell'); if (c && c.dataset.fx !== 'wave') c.removeAttribute('data-fx'); });
+
+function setValue(i, d) {
+  if (G.vals[i] === d) return;
+  const ok = d === G.sol[i], auto = S.settings.auto && (ok || !S.settings.check);
+  const peers = auto ? SE.PEERS[i].filter(p => G.notes[p] & bit(d)) : [];
+  rec([i, ...peers]);
+  G.vals[i] = d; G.notes[i] = 0;
+  for (const p of peers) G.notes[p] &= ~bit(d);
+  if (!ok && S.settings.check) {
+    G.m++; fx(i, 'shake');
+    if (S.settings.limit && !G.nl && G.m >= LIMIT) { G.over = true; setTimeout(() => openSheet('over'), 380); }
+  }
+  if (ok) for (const u of SE.CU[i]) if (SE.UNITS[u].every(j => G.vals[j] === G.sol[j])) for (const j of SE.UNITS[u]) fx(j, 'flash');
+  checkWin();
+}
+function input(d) {
+  if (!active()) return;
+  if (!editable(sel)) { if (sel >= 0) sel = -1; focusD = focusD === d ? 0 : d; render(); return; }
+  hideHint();
+  if (notesMode) { rec([sel]); if (G.vals[sel]) G.vals[sel] = 0; G.notes[sel] ^= bit(d); }
+  else setValue(sel, d);
+  after();
+}
+function erase() {
+  if (!editable(sel) || (!G.vals[sel] && !G.notes[sel])) return;
+  hideHint(); rec([sel]); G.vals[sel] = 0; G.notes[sel] = 0; after();
+}
+function undo() {
+  if (!active()) return;
+  const e = G.undo.pop(); if (!e) return toast('Nichts mehr rückgängig zu machen');
+  for (const [i, v, n] of e) { G.vals[i] = v; G.notes[i] = n; }
+  hideHint(); sel = e[0][0]; after();
+}
+function fillNotes() {
+  if (!active()) return;
+  const st = SE.fromGrid(G.vals), list = [];
+  for (let i = 0; i < 81; i++) if (!G.vals[i] && G.notes[i] !== st.c[i]) list.push(i);
+  if (!list.length) return toast('Notizen sind schon vollständig');
+  rec(list); for (const i of list) G.notes[i] = st.c[i]; hideHint(); after(); toast('Alle Notizen ausgefüllt');
+}
+function clearNotes() {
+  if (!active()) return;
+  const list = []; for (let i = 0; i < 81; i++) if (G.notes[i]) list.push(i);
+  if (!list.length) return;
+  rec(list); for (const i of list) G.notes[i] = 0; hideHint(); after();
+}
+function restart() {
+  delete S.games[G.key]; G.undo = [];
+  G.vals = Int8Array.from(G.puzzle); G.notes = new Uint16Array(81); G.t = 0; G.m = 0; G.h = 0; G.nl = false; G.over = false; G.won = false; G.at = Date.now(); G.touched = false;
+  sel = -1; focusD = 0; paused = false; hideHint(); storeGame(true); render();
+}
+function checkWin() {
+  let full = true, right = true;
+  for (let i = 0; i < 81; i++) { if (!G.vals[i]) full = false; else if (G.vals[i] !== G.sol[i]) right = false; }
+  if (!full) return;
+  if (!right) return toast('Fast! Irgendwo steckt noch ein Fehler.');
+  G.won = true; sel = -1; H = null;
+  const d = S.done[G.lv] || (S.done[G.lv] = {}), prevBest = levelBest(G.lv), prev = d[G.n], perfect = G.m === 0 && G.h === 0 ? 1 : 0;
+  d[G.n] = prev ? [Math.min(prev[0], G.t), prev[1] | perfect, Date.now()] : [G.t, perfect, Date.now()];
+  delete S.games[G.key];
+  saveLocal(); pushNow(); hideHint(); render();
+  if (!reduce) for (let i = 0; i < 81; i++) { cells[i].style.setProperty('--d', (R(i) + Cc(i)) * 32 + 'ms'); fx(i, 'wave'); }
+  const info = { newBest: prevBest === null || G.t < prevBest, perfect };
+  setTimeout(() => { for (const c of cells) c.removeAttribute('data-fx'); openSheet('win', info); }, reduce ? 150 : 1150);
+}
+
+/* ---------- Tipps ---------- */
+function hintTap() {
+  if (!active()) return;
+  if (H) { if (H.stage === 1 && H.res.kind === 'step') { H.stage = 2; showHint(); } return; }
+  const res = SE.hint(G.vals, G.notes, G.sol);
+  H = { res, stage: res.kind === 'step' ? 1 : 2, focus: null };
+  G.h++; sel = -1; focusD = 0; after(); showHint();
+}
+function hideHint() { if (!H && $('hintcard').hidden) return; H = null; $('hintcard').hidden = true; side.classList.remove('hinting'); }
+function showHint() {
+  const r = H.res, hc = $('hintcard'); let title, body, extra = '', btns = '';
+  const B = (a, label, pri) => `<button class="btn${pri ? ' pri' : ''}" data-h="${a}">${esc(label)}</button>`;
+  if (r.kind === 'wrong') {
+    title = 'Fehler gefunden';
+    body = r.cells.length === 1 ? 'Eine eingetragene Zahl ist falsch. Sie ist rot umrandet.' : `${r.cells.length} eingetragene Zahlen sind falsch. Sie sind rot umrandet.`;
+    btns = B('fix', r.cells.length === 1 ? 'Falsche Zahl entfernen' : 'Falsche Zahlen entfernen', 1) + B('close', 'Schließen');
+  } else if (r.kind === 'stuck') {
+    title = 'Kein Logikschritt gefunden'; body = 'Hier finde ich keinen Schritt, den ich sauber erklären kann. Soll ich eine Zelle aufdecken?';
+    btns = B('reveal', 'Zelle aufdecken', 1) + B('close', 'Schließen');
+  } else {
+    const ch = r.chain, f = SE.describe(ch[0]), last = ch[ch.length - 1], dl = SE.describe(last);
+    if (H.stage === 1) {
+      title = f.name; body = f.nudge + (ch.length > 1 ? ' Danach ergibt sich eine Zahl.' : '');
+      btns = B('more', 'Zeig mir mehr', 1) + B('close', 'Schließen');
+    } else {
+      const pre = r.kind === 'step' ? ch.slice(0, -1) : ch;
+      title = r.kind === 'step' ? dl.name : 'Kandidaten ausschließen';
+      body = r.kind === 'step' ? dl.text : 'Diese Schritte streichen Kandidaten. Danach geht es mit Notizen weiter.';
+      if (pre.length) extra = `<details${r.kind === 'elim' || pre.length < 3 ? ' open' : ''}><summary>Vorher nötig: ${pre.length} Schritt${pre.length > 1 ? 'e' : ''}</summary><ol>${pre.map((s, k) => { const d = SE.describe(s); return `<li><button data-focus="${k}" class="${H.focus === k ? 'on' : ''}"><b>${esc(d.name)}:</b> ${esc(d.text)}</button></li>`; }).join('')}</ol></details>`;
+      btns = (r.kind === 'step' ? B('apply', `${last.place.d} eintragen`, 1) : B('applyN', 'In Notizen übernehmen', 1)) + B('close', 'Schließen');
+    }
+  }
+  if (r.badNotes && r.badNotes.length) extra += `<p class="warn">${r.badNotes.length === 1 ? 'In einer Zelle' : `In ${r.badNotes.length} Zellen`} fehlt in deinen Notizen die richtige Zahl (rot umrandet).</p>`;
+  hc.innerHTML = `<div class="hh"><svg class="i"><use href="#i-bulb"/></svg><span>${esc(title)}</span><button class="x" data-h="close" aria-label="Tipp schließen"><svg class="i"><use href="#i-x"/></svg></button></div><p>${esc(body)}</p>${extra}<div class="row2">${btns}</div>`;
+  hc.hidden = false; side.classList.add('hinting'); render();
+}
+function hintMarks() {
+  const o = { area: new Set(), cells: new Set(), elim: new Set(), target: -1, ghost: 0, bad: new Set() };
+  if (!H) return o;
+  const r = H.res; for (const i of r.badNotes || []) o.bad.add(i);
+  if (r.kind === 'wrong') { for (const i of r.cells) o.bad.add(i); return o; }
+  if (r.kind === 'stuck') return o;
+  const ch = r.chain, addU = us => { for (const u of us || []) for (const i of SE.UNITS[u]) o.area.add(i); };
+  if (H.stage === 1) { addU(ch[0].units); if (ch[0].t === 'trial') o.cells.add(ch[0].cells[0]); return o; }
+  const s = H.focus !== null ? ch[H.focus] : ch[ch.length - 1];
+  addU(s.units); addU(s.cover);
+  for (const i of s.cells || []) o.cells.add(i);
+  for (const [i] of s.elim || []) o.elim.add(i);
+  if (s.place) { o.target = s.place.i; o.ghost = s.place.d; }
+  return o;
+}
+$('hintcard').addEventListener('click', e => {
+  const f = e.target.closest('[data-focus]');
+  if (f) { const k = +f.dataset.focus; H.focus = H.focus === k ? null : k; return showHint(); }
+  const b = e.target.closest('[data-h]'); if (!b || !H) return;
+  const a = b.dataset.h, r = H.res;
+  if (a === 'close') { hideHint(); return render(); }
+  if (a === 'more') { H.stage = 2; return showHint(); }
+  if (a === 'fix') { rec(r.cells); for (const i of r.cells) G.vals[i] = 0; hideHint(); return after(); }
+  if (a === 'applyN') { const list = []; for (let i = 0; i < 81; i++) if (!G.vals[i]) list.push(i); rec(list); for (const i of list) G.notes[i] = r.cands[i]; hideHint(); return after(); }
+  if (a === 'apply') {
+    const last = r.chain[r.chain.length - 1], touched = new Set();
+    for (const s of r.chain) for (const [i, d] of s.elim || []) if (G.notes[i] & bit(d)) touched.add(i);
+    if (touched.size) { rec([...touched]); for (const s of r.chain) for (const [i, d] of s.elim || []) G.notes[i] &= ~bit(d); }
+    hideHint(); sel = last.place.i; setValue(last.place.i, last.place.d); return after();
+  }
+  if (a === 'reveal') {
+    let i = sel >= 0 && !G.vals[sel] ? sel : -1;
+    if (i < 0) { const st = SE.fromGrid(G.vals); let best = 10; for (let j = 0; j < 81; j++) if (!G.vals[j] && SE.POP[st.c[j]] < best) { best = SE.POP[st.c[j]]; i = j; } }
+    hideHint(); if (i >= 0) { sel = i; setValue(i, G.sol[i]); } return after();
+  }
+});
+
+/* ---------- Darstellung ---------- */
+function render() {
+  if (!G) return;
+  const st = S.settings, sv = sel >= 0 ? G.vals[sel] : 0, hd = sv || focusD, hl = hintMarks(), counts = new Array(10).fill(0);
+  for (let i = 0; i < 81; i++) {
+    const v = G.vals[i], given = G.puzzle[i] > 0, wrong = v && !given && v !== G.sol[i] && st.check;
+    if (v && (!st.check || v === G.sol[i])) counts[v]++;
+    let c = 'cell r' + R(i) + ' c' + Cc(i) + (v ? (given ? ' given' : ' user') : '') + (wrong ? ' err' : '');
+    if (i === sel) c += ' sel';
+    else if (hl.target === i) c += ' ht';
+    else if (hl.cells.has(i)) c += ' hc';
+    else if (hl.elim.has(i)) c += ' hx';
+    else if (st.same && hd && v === hd && !G.won) c += ' same';
+    else if (hl.area.has(i)) c += ' hu';
+    else if (st.area && sel >= 0 && sees(sel, i)) c += ' peer';
+    if (hl.bad.has(i)) c += ' bad';
+    const el = cells[i]; if (el.className !== c) el.className = c;
+    const n = G.notes[i], ghost = !v && hl.target === i ? hl.ghost : 0;
+    const k = v ? 'v' + v : ghost ? 'g' + ghost : n ? 'n' + n + '.' + (st.same ? hd : 0) : '';
+    if (el._k !== k) {
+      el._k = k;
+      if (v) el.textContent = v;
+      else if (ghost) el.innerHTML = `<span class="ghost">${ghost}</span>`;
+      else if (n) el.innerHTML = '<div class="notes">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => n & bit(d) ? `<span${st.same && d === hd ? ' class="hit"' : ''}>${d}</span>` : '<span></span>').join('') + '</div>';
+      else el.textContent = '';
+      el.setAttribute('aria-label', `Zeile ${R(i) + 1}, Spalte ${Cc(i) + 1}: ${v || (n ? 'Notizen ' + SE.DIG[n].join(' ') : 'leer')}`);
+    }
+  }
+  nums.forEach((b, k) => { const left = 9 - counts[k + 1]; b.classList.toggle('done', st.hide && left <= 0); b.lastChild.textContent = left > 0 ? left : ''; });
+  pad.classList.toggle('notes-on', notesMode); pad.classList.toggle('off', paused || G.won || G.over);
+  board.classList.toggle('paused', paused);
+  $('lvlName').textContent = LVN[G.lv]; $('lvlNum').textContent = '· Nr. ' + G.n;
+  $('mis').hidden = !st.check;
+  $('misN').textContent = st.limit && !G.nl ? G.m + '/' + LIMIT : G.m;
+  $('mis').classList.toggle('hot', G.m > 0);
+  $('clock').textContent = G.won ? '✓ ' + fmt(G.t) : fmt(G.t);
+  $('clock').style.visibility = st.timer || G.won ? 'visible' : 'hidden';
+  $('pzIcon').setAttribute('href', paused ? '#i-play' : '#i-pause');
+  $('bPause').setAttribute('aria-label', paused ? 'Weiter' : 'Pause');
+  $('tNotes').classList.toggle('on', notesMode); $('tNotes').setAttribute('aria-pressed', notesMode); $('notesPill').textContent = notesMode ? 'an' : 'aus';
+  for (const id of ['tUndo', 'tErase', 'tNotes', 'tHint']) $(id).disabled = !active();
+  if (paused) { cover.hidden = false; cover.innerHTML = `<button class="play-btn" id="cvPlay" aria-label="Weiter"><svg><use href="#i-play"/></svg></button><b>Pausiert</b><span>${esc(LVN[G.lv])} · Nr. ${G.n} · ${fmt(G.t)}</span>`; }
+  else if (G) cover.hidden = true;
+}
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+
+/* ---------- Blätter (Neues Spiel, Statistik, Menü, Einstellungen, Sieg) ---------- */
+let pickLv = 'leicht', pickPage = 0, sheetData = null;
+function openSheet(name, data) {
+  sheet = name; sheetData = data || null;
+  if (name === 'new') { pickLv = G ? G.lv : 'leicht'; pickPage = Math.floor((nextUnsolved(pickLv) - 1) / 100); }
+  drawSheet(); $('ov').classList.add('open');
+  const q = $('sheet'), f = q.querySelector('.btn.pri') || q.querySelector('.lv.on') || q.querySelector('button'); if (f) f.focus({ preventScroll: true });
+}
+function closeSheet() { if (sheet === 'over') return; sheet = null; $('ov').classList.remove('open'); render(); }
+const head = (t, x = true) => `<div class="sh"><h2>${esc(t)}</h2>${x ? '<button class="x" data-a="close" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>' : ''}</div>`;
+function drawSheet() {
+  const el = $('sheet'), st = S.settings; let h = '';
+  if (sheet === 'new') {
+    const d = S.done[pickLv] || {}, cnt = solved(pickLv), nx = nextUnsolved(pickLv), best = levelBest(pickLv);
+    const wip = Object.keys(S.games).filter(k => k.startsWith(pickLv + '-') && (!G || k !== G.key || !G.won)).sort((a, b) => S.games[b].at - S.games[a].at);
+    const resume = wip.length ? +wip[0].split('-')[1] : 0;
+    h = head('Neues Spiel') + `<div class="levels">${LV.map(([k, n]) => `<button class="lv${k === pickLv ? ' on' : ''}" data-lv="${k}"><b>${n}</b><span>${solved(k)}/${N}</span></button>`).join('')}</div>
+      <p class="desc">${esc(DESC[pickLv])}</p>
+      <div class="bar"><i style="width:${cnt / N * 100}%"></i></div>
+      <div class="meta"><span>${cnt} von ${N} gelöst</span><span>${best !== null ? 'Bestzeit ' + fmt(best) : 'Noch keine Bestzeit'}</span></div>
+      <div class="row2 go">${resume && resume !== nx ? `<button class="btn" data-go="${resume}">Weiterspielen · Nr. ${resume}</button>` : ''}<button class="btn pri" data-go="${resume === nx ? resume : nx}">${resume === nx ? 'Weiterspielen' : 'Spielen'} · Nr. ${nx}</button></div>
+      <div class="pages" role="tablist">${Array.from({ length: 10 }, (_, p) => `<button class="pg${p === pickPage ? ' on' : ''}" data-pg="${p}" role="tab" aria-selected="${p === pickPage}">${p * 100 + 1}–${p * 100 + 100}</button>`).join('')}</div>
+      <div class="tiles">${Array.from({ length: 100 }, (_, k) => { const n = pickPage * 100 + k + 1, key = pickLv + '-' + n; return `<button class="tile${d[n] ? ' ok' : S.games[key] ? ' wip' : ''}${G && G.key === key ? ' cur' : ''}" data-go="${n}" aria-label="Rätsel ${n}${d[n] ? ', gelöst' : ''}">${n}</button>`; }).join('')}</div>
+      <div class="legend"><span><i class="ok"></i>gelöst</span><span><i class="wip"></i>angefangen</span><span><i></i>offen</span></div>`;
+  } else if (sheet === 'stats') {
+    let tot = 0, totP = 0;
+    const rows = LV.map(([k, n]) => {
+      const rs = Object.values(S.done[k] || {}), c = rs.length; tot += c;
+      const p = rs.filter(r => r[1]).length; totP += p;
+      const best = c ? Math.min(...rs.map(r => r[0])) : null, avg = c ? Math.round(rs.reduce((a, r) => a + r[0], 0) / c) : null;
+      return `<tr><td>${n}</td><td>${c}</td><td>${best !== null ? fmt(best) : '–'}</td><td>${avg !== null ? fmt(avg) : '–'}</td><td>${p}</td></tr>`;
+    }).join('');
+    h = head('Statistik') + `<div class="scroll"><table><thead><tr><th>Stufe</th><th>Gelöst</th><th>Bestzeit</th><th>Ø Zeit</th><th>Perfekt</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Gesamt</td><td>${tot}</td><td></td><td></td><td>${totP}</td></tr></tfoot></table></div>
+      <p class="note">Gelöst von jeweils ${N} Rätseln pro Stufe. Perfekt heißt: ohne Fehler und ohne Tipp. Ø Zeit zählt die beste Zeit je Rätsel.</p>`;
+  } else if (sheet === 'menu') {
+    const it = (a, icon, label) => `<button data-a="${a}"${G && !G.won || a === 'settings' ? '' : ' disabled'}><svg class="i"><use href="#i-${icon}"/></svg>${label}</button>`;
+    h = head('Menü') + `<div class="list">${it('restart', 'restart', 'Rätsel neu starten')}${it('fill', 'grid', 'Alle Notizen ausfüllen')}${it('clear', 'erase', 'Alle Notizen löschen')}${it('settings', 'gear', 'Einstellungen')}${PWA && !standalone ? `<button data-a="install"><svg class="i"><use href="#i-plus"/></svg>Als App installieren</button>` : ''}</div>`;
+  } else if (sheet === 'settings') {
+    const row = (k, t, s, dis) => `<div class="set"><div><b id="l-${k}">${t}</b><span>${s}</span></div><button class="sw" role="switch" aria-labelledby="l-${k}" aria-checked="${st[k]}" data-set="${k}"${dis ? ' disabled' : ''}></button></div>`;
+    h = head('Einstellungen') +
+      row('check', 'Fehler sofort anzeigen', 'Falsche Zahlen werden rot markiert und gezählt.') +
+      row('limit', 'Fehlerlimit', 'Nach 3 Fehlern ist das Spiel vorbei – weiterspielen geht trotzdem.', !st.check) +
+      row('same', 'Gleiche Zahlen hervorheben', 'Auch in den Notizen.') +
+      row('area', 'Zeile, Spalte und Block hervorheben', 'Rund um die gewählte Zelle.') +
+      row('auto', 'Notizen automatisch entfernen', 'Eine eingetragene Zahl verschwindet aus den Notizen ihrer Nachbarn.') +
+      row('hide', 'Fertige Ziffern ausblenden', 'Steht eine Zahl neunmal richtig, verschwindet sie vom Ziffernblock.') +
+      row('timer', 'Zeit anzeigen', 'Die Zeit läuft für die Statistik trotzdem mit.') +
+      `<p class="note" id="syncNote">${esc(syncText())}</p>`;
+  } else if (sheet === 'win') {
+    const best = levelBest(G.lv);
+    h = `<div class="win"><div class="ck"><svg class="i"><use href="#i-check"/></svg></div><h2>Gelöst!</h2><p class="desc" style="margin:6px 0 0">${LVN[G.lv]} · Rätsel ${G.n} von ${N}</p>
+      <div class="big">${fmt(G.t)}</div>${sheetData && sheetData.newBest ? '<span class="badge">Neue Bestzeit für diese Stufe</span>' : sheetData && sheetData.perfect ? '<span class="badge">Perfekt: ohne Fehler und Tipp</span>' : ''}
+      <div class="facts"><div><b>${G.m}</b><span>Fehler</span></div><div><b>${G.h}</b><span>Tipps</span></div><div><b>${best !== null ? fmt(best) : '–'}</b><span>Bestzeit</span></div></div>
+      <div class="row2"><button class="btn" data-a="new">Andere Stufe</button><button class="btn pri" data-a="next">Nächstes Rätsel</button></div></div>`;
+  } else if (sheet === 'over') {
+    h = head(`${LIMIT} Fehler`, false) + `<p class="desc">Das Fehlerlimit ist erreicht. Du kannst einfach weiterspielen – das Limit gilt dann für dieses Rätsel nicht mehr.</p>
+      <div class="row2"><button class="btn" data-a="restart2">Neu starten</button><button class="btn pri" data-a="cont">Weiterspielen</button></div>`;
+  } else if (sheet === 'install') {
+    h = head('Als App installieren') + `<p class="desc"><b>iPhone:</b> In Safari unten auf Teilen tippen, dann „Zum Home-Bildschirm“ wählen.</p><p class="desc"><b>Android:</b> In Chrome oben rechts auf das Menü ⋮ tippen, dann „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p><p class="note">Danach startet Sudoku wie eine normale App – ohne Browserleiste und auch offline.</p>`;
+  } else if (sheet === 'confirm') {
+    h = head('Rätsel neu starten?') + `<p class="desc">Alle Einträge, Notizen, Fehler und die Zeit dieses Rätsels werden zurückgesetzt.</p>
+      <div class="row2"><button class="btn" data-a="close">Abbrechen</button><button class="btn pri" data-a="restart2">Neu starten</button></div>`;
+  }
+  el.innerHTML = h;
+}
+$('sheet').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || t.disabled) return;
+  const d = t.dataset;
+  if (d.lv) { pickLv = d.lv; pickPage = Math.floor((nextUnsolved(pickLv) - 1) / 100); return drawSheet(); }
+  if (d.pg) { pickPage = +d.pg; return drawSheet(); }
+  if (d.go) { const n = +d.go; sheet = null; $('ov').classList.remove('open'); return openGame(pickLv, n); }
+  if (d.set) { S.settings[d.set] = !S.settings[d.set]; S.setAt = Date.now(); persist(true); for (const c of cells) c._k = null; drawSheet(); return render(); }
+  const a = d.a;
+  if (a === 'close') return closeSheet();
+  if (a === 'restart') return openSheet('confirm');
+  if (a === 'restart2') { sheet = null; $('ov').classList.remove('open'); return restart(); }
+  if (a === 'fill') { closeSheet(); return fillNotes(); }
+  if (a === 'clear') { closeSheet(); return clearNotes(); }
+  if (a === 'settings') return openSheet('settings');
+  if (a === 'install') { if (installEvt) { closeSheet(); installEvt.prompt(); installEvt = null; return; } return openSheet('install'); }
+  if (a === 'cont') { G.nl = true; G.over = false; sheet = null; $('ov').classList.remove('open'); return after(); }
+  if (a === 'next') { const n = nextUnsolved(G.lv, G.n + 1); sheet = null; $('ov').classList.remove('open'); return openGame(G.lv, n); }
+  if (a === 'new') return openSheet('new');
+});
+$('ov').addEventListener('click', e => { if (e.target === $('ov')) closeSheet(); });
+
+/* ---------- Eingaben ---------- */
+board.addEventListener('click', e => {
+  const c = e.target.closest('.cell'); if (!c || !G || paused || G.won) return;
+  const i = +c.dataset.i;
+  if (H && H.stage === 2) { hideHint(); }
+  sel = i; focusD = 0; render();
+});
+cover.addEventListener('click', e => { if (e.target.closest('#cvPlay')) togglePause(); });
+pad.addEventListener('click', e => { const b = e.target.closest('.num'); if (b) input(+b.dataset.d); });
+$('tUndo').onclick = undo;
+$('tErase').onclick = erase;
+$('tNotes').onclick = () => { notesMode = !notesMode; render(); };
+$('tHint').onclick = hintTap;
+$('bPause').onclick = () => togglePause();
+$('bNew').onclick = () => P && openSheet('new');
+$('lvlBtn').onclick = () => P && openSheet('new');
+$('bStats').onclick = () => openSheet('stats');
+$('bMenu').onclick = () => openSheet('menu');
+function togglePause(force) {
+  if (!G || G.won || G.over) return;
+  paused = force === undefined ? !paused : force;
+  if (paused) { hideHint(); storeGame(true); pushNow(); }
+  render();
+}
+document.addEventListener('keydown', e => {
+  if (sheet) { if (e.key === 'Escape') closeSheet(); return; }
+  if (!G || e.altKey) return;
+  const k = e.key, mod = e.ctrlKey || e.metaKey, m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); return undo(); }
+  if (mod) return;
+  if (m) { e.preventDefault(); if (e.shiftKey) { const o = notesMode; notesMode = true; input(+m[1]); notesMode = o; render(); } else input(+m[1]); return; }
+  if (k === ' ') { e.preventDefault(); return togglePause(); }
+  if (paused) return;
+  const mv = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[k];
+  if (mv) { e.preventDefault(); if (sel < 0) sel = 40; else { const r = R(sel), c = Cc(sel); sel = mv === -9 ? ((r + 8) % 9) * 9 + c : mv === 9 ? ((r + 1) % 9) * 9 + c : mv === -1 ? r * 9 + (c + 8) % 9 : r * 9 + (c + 1) % 9; } focusD = 0; return render(); }
+  if (k === 'Backspace' || k === 'Delete' || k === '0') { e.preventDefault(); return erase(); }
+  if (k === 'n' || k === 'N') { notesMode = !notesMode; return render(); }
+  if (k === 'h' || k === 'H') return hintTap();
+  if (k === 'Escape') { if (H) hideHint(); sel = -1; focusD = 0; render(); }
+});
+
+/* ---------- Zeit ---------- */
+setInterval(() => {
+  if (!G || G.won || G.over || paused || document.hidden || sheet) return;
+  G.t++; if (S.settings.timer) $('clock').textContent = fmt(G.t);
+  if (G.t % 5 === 0) storeGame(false);
+}, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (G && !G.won) storeGame(false); saveLocal(); pushNow(); }
+  else if (ref && Date.now() - lastPull > 20000) pull();
+});
+addEventListener('pagehide', () => { if (G && !G.won) storeGame(false); saveLocal(); });
+
+/* ---------- Start ---------- */
+function start() {
+  let lv = 'leicht', n = nextUnsolved('leicht');
+  if (S.cur) { const [a, b] = S.cur.split('-'); if (LVN[a] && +b >= 1 && +b <= N) { lv = a; n = +b; if (!S.games[S.cur] && S.done[lv] && S.done[lv][n]) n = nextUnsolved(lv, n + 1); } }
+  const first = firstRun = !S.cur;
+  openGame(lv, n, true);
+  if (first) openSheet('new');
+}
+function loadPuzzles() {
+  cover.hidden = false; cover.innerHTML = '<b>Lade Rätsel …</b>';
+  fetch('puzzles.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(p => {
+    if (!LV.every(([k]) => Array.isArray(p[k]) && p[k].length === N && p[k].every(x => typeof x === 'string' && /^[0-9]{81}$/.test(x)))) throw new Error('data');
+    P = p; start();
+  }).catch(() => { cover.innerHTML = '<b>Rätsel konnten nicht geladen werden</b><button class="btn pri" id="retry">Nochmal versuchen</button>'; $('retry').onclick = loadPuzzles; });
+}
+loadPuzzles();
+initSync();
+}
+</script>
+</body>
+</html>
